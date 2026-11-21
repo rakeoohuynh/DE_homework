@@ -2,8 +2,41 @@ version: 2
 
 models:
   - name: daily_revenue
-    description: Doanh thu theo ngày
+    description: Doanh thu theo ngày
     columns:
       - name: order_date
-        description: Ngày đặt hàng
+        description: Ngày đặt hàng
         data_type: 'datetime'
+
+  - name: gold_revenue_by_month_category
+    description: >
+      Doanh thu và lợi nhuận theo tháng đặt đơn và category sản phẩm.
+      Một dòng là một cặp (order_month, category). Đã bỏ đơn Cancelled và Returned.
+    data_tests:
+      # Mỗi cặp (order_month, category) chỉ xuất hiện một lần
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_month, category]
+    columns:
+      - name: order_month
+        description: Ngày đầu tháng của thời điểm đặt đơn
+        data_tests:
+          - not_null
+      - name: category
+        description: Category của sản phẩm
+        data_tests:
+          # severity warn: category NULL chỉ xảy ra khi món hàng không khớp dim_products (LEFT JOIN),
+          # doanh thu vẫn đúng nên chỉ cảnh báo để điều tra, không chặn cả pipeline Gold.
+          - not_null:
+              config:
+                severity: warn
+      - name: total_orders
+        description: Số đơn khác nhau trong tháng đó, category đó
+      - name: revenue
+        description: Tổng amount của fact_order_items
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: profit
+        description: Tổng (amount - total_cost) của fact_order_items
