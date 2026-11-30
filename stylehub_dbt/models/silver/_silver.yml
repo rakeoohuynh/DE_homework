@@ -40,6 +40,22 @@ models:
           - unique:
               config:
                 severity: warn
+  - name: dim_users_type2
+    description: Lịch sử người dùng (SCD Type 2) dựng từ users_snapshot. Một dòng là một phiên bản của người dùng.
+    columns:
+      - name: user_key
+        description: Khóa của một phiên bản (từ scd_id)
+        data_tests:
+          - unique
+          - not_null
+      - name: user_id
+        description: Mã người dùng (từ id)
+      - name: valid_from
+        description: Phiên bản có hiệu lực từ lúc nào
+      - name: valid_to
+        description: Phiên bản có hiệu lực đến lúc nào (NULL nếu đang dùng)
+      - name: is_current
+        description: true nếu là phiên bản đang dùng
   - name: fact_orders
     description: Một dòng là một đơn hàng.
     columns:
@@ -61,18 +77,20 @@ models:
               arguments:
                 values: ['Cancelled', 'Complete', 'Processing', 'Returned', 'Shipped']
   - name: fact_order_items
-    description: Một dòng là một món hàng trong đơn, kèm amount và total_cost.
+    description: Một dòng là một phiên bản của món hàng trong đơn, kèm amount và total_cost.
     data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: [order_id, product_id]
       - dbt_utils.expression_is_true:
           arguments:
             expression: "amount = sale_price * quantity"
     columns:
-      - name: order_item_id
+      - name: order_item_key
+        description: Khóa của một phiên bản món hàng (id + created_at + updated_at)
         data_tests:
           - unique
+          - not_null
+      - name: order_item_id
+        # bỏ unique: một món hàng giờ có thể có nhiều phiên bản
+        data_tests:
           - not_null
       - name: order_id
         data_tests:
